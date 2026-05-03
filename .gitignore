@@ -1,2 +1,9 @@
 node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.log
 .DS_Store
+data/runtime/
+next-env.d.ts
