@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Search, Loader2, CheckCircle2, XCircle, AlertTriangle, Download, Copy, Share2, ArrowRight, Zap, Bot, Globe, Lock, Cpu, Eye } from 'lucide-react';
+import { Search, Loader2, CheckCircle2, XCircle, AlertTriangle, Download, Copy, Share2, ArrowRight, Zap, Bot, Wrench } from 'lucide-react';
 import Link from 'next/link';
+import { BRAND } from '@/lib/brand';
 
 interface ScanResult {
   url: string;
@@ -13,20 +14,23 @@ interface ScanResult {
   categories: any[];
   topRecommendations: { label: string; impact: number; fix: string }[];
   agentTrace: { step: string; status: 'ok' | 'warn' | 'fail'; detail: string }[];
+  standardVersion: string;
+  verified: boolean;
 }
 
 const SCAN_STEPS = [
   'Resolving DNS…',
   'Fetching homepage…',
   'Probing /llms.txt …',
-  'Probing MCP endpoints…',
-  'Inspecting robots.txt …',
+  'Probing /sitemap.xml + /robots.txt …',
+  'Probing MCP discovery endpoints…',
+  'Probing OAuth metadata…',
+  'Probing OpenAPI / AGENTS.md …',
+  'Negotiating Markdown content type…',
   'Parsing JSON-LD schemas…',
-  'Checking auth flows…',
-  'Testing payment hooks…',
-  'Measuring TTFB & streaming…',
-  'Running 3 frontier agents (GPT-5, Claude 4, Gemini 2)…',
-  'Computing Agent Readiness Score…'
+  'Inspecting auth / safety headers…',
+  'Detecting payment surfaces (x402, MPP)…',
+  `Computing AGS-${new Date().getFullYear()} score…`
 ];
 
 export default function ScanClient({ initialUrl }: { initialUrl: string }) {
@@ -48,14 +52,13 @@ export default function ScanClient({ initialUrl }: { initialUrl: string }) {
     if (!tgt) { setRunning(false); return; }
     if (!/^https?:\/\//i.test(tgt)) tgt = 'https://' + tgt;
 
-    // Animated progress while scanning
     const progressTimer = setInterval(() => {
       setProgress(p => {
-        const next = Math.min(p + Math.random() * 12, 92);
+        const next = Math.min(p + Math.random() * 10, 92);
         setStep(Math.min(SCAN_STEPS.length - 1, Math.floor(next / (100 / SCAN_STEPS.length))));
         return next;
       });
-    }, 350);
+    }, 320);
 
     try {
       const r = await fetch(`/api/scan?url=${encodeURIComponent(tgt)}`);
@@ -85,8 +88,9 @@ export default function ScanClient({ initialUrl }: { initialUrl: string }) {
   return (
     <div>
       <div className="text-center mb-8">
-        <h1 className="text-4xl md:text-5xl font-bold mb-3">Agent Readiness Scanner</h1>
-        <p className="text-ink-400">Scan any website against 50 signals across 9 categories. Free. Anonymous. Honest.</p>
+        <div className="text-xs font-semibold tracking-wider text-brand-400 uppercase mb-3">AgentRank Score · {BRAND.standardVersion}</div>
+        <h1 className="text-3xl md:text-5xl font-bold mb-3">How agent-ready is your site?</h1>
+        <p className="text-ink-400 max-w-2xl mx-auto">A free, public, anonymous scan against the 6-dimension Agent Readiness standard. We identify ourselves as <code className="font-mono text-brand-400">AgentGateway-Scanner/1.0</code> and only fetch public, robots-allowed paths.</p>
       </div>
 
       <form onSubmit={submit} className="max-w-2xl mx-auto mb-8">
@@ -132,38 +136,45 @@ export default function ScanClient({ initialUrl }: { initialUrl: string }) {
 }
 
 function ResultView({ result }: { result: ScanResult }) {
-  const { score, grade, host, durationMs, categories, topRecommendations, agentTrace } = result;
+  const { score, grade, host, durationMs, categories, topRecommendations, agentTrace, standardVersion, verified } = result;
   const gColor = grade.startsWith('A') ? 'emerald' : grade === 'B' ? 'lime' : grade === 'C' ? 'yellow' : grade === 'D' ? 'orange' : 'red';
 
   const copyBadge = () => {
-    const md = `[![Agent Readiness ${grade} ${score}/100](https://agentrank.io/api/badge?host=${host})](https://agentrank.io/scan?url=https://${host})`;
+    const md = `[![Agent Readiness ${grade} ${score}/100](https://agentgateway.io/api/badge?host=${host})](https://agentgateway.io/scan?url=https://${host})`;
     navigator.clipboard.writeText(md);
-    alert('Badge markdown copied!');
+    alert('Badge markdown copied to clipboard.');
   };
 
   const downloadJson = () => {
     const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `agentrank-${host}.json`;
+    a.download = `agentgateway-${host}.json`;
     a.click();
   };
 
   return (
     <div className="space-y-6 animate-slide-up">
-      {/* Hero card */}
       <div className="card glow text-center relative overflow-hidden">
         <div className="absolute inset-0 grid-bg opacity-20 pointer-events-none" />
         <div className="relative">
-          <div className="text-xs font-mono text-ink-400 mb-2">SCAN COMPLETE · {durationMs}ms · {new Date(result.scannedAt).toLocaleString()}</div>
+          <div className="text-xs font-mono text-ink-400 mb-2 flex flex-wrap items-center justify-center gap-3">
+            <span>SCAN COMPLETE · {durationMs}ms</span>
+            <span>·</span>
+            <span>{new Date(result.scannedAt).toLocaleString()}</span>
+            <span>·</span>
+            <span>standard {standardVersion}</span>
+            <span>·</span>
+            <span className={verified ? 'text-emerald-400' : 'text-ink-500'}>{verified ? 'verified by owner' : 'unverified'}</span>
+          </div>
           <div className="text-2xl font-mono mb-4">{host}</div>
-          <div className="flex items-end justify-center gap-6 mb-4">
+          <div className="flex flex-col sm:flex-row items-end justify-center gap-6 mb-4">
             <div>
-              <div className={`text-8xl font-bold font-mono leading-none score-${grade[0]}`}>{grade}</div>
+              <div className={`text-7xl md:text-8xl font-bold font-mono leading-none score-${grade[0]}`}>{grade}</div>
               <div className="text-xs text-ink-400 mt-2 uppercase tracking-wider">Grade</div>
             </div>
             <div>
-              <div className={`text-8xl font-bold font-mono leading-none text-${gColor}-400`}>{score}<span className="text-3xl text-ink-400">/100</span></div>
+              <div className={`text-7xl md:text-8xl font-bold font-mono leading-none text-${gColor}-400`}>{score}<span className="text-3xl text-ink-400">/100</span></div>
               <div className="text-xs text-ink-400 mt-2 uppercase tracking-wider">Agent Readiness Score</div>
             </div>
           </div>
@@ -172,16 +183,15 @@ function ResultView({ result }: { result: ScanResult }) {
             <button onClick={copyBadge} className="btn btn-ghost text-xs"><Copy className="w-3 h-3 mr-1.5"/> Copy badge</button>
             <button onClick={downloadJson} className="btn btn-ghost text-xs"><Download className="w-3 h-3 mr-1.5"/> Download JSON</button>
             <button onClick={() => navigator.share?.({ title: `Agent Readiness ${grade}`, url: location.href })} className="btn btn-ghost text-xs"><Share2 className="w-3 h-3 mr-1.5"/> Share</button>
-            <Link href={`/dashboard?host=${host}`} className="btn btn-primary text-xs">Track over time <ArrowRight className="w-3 h-3 ml-1.5"/></Link>
+            <Link href={`/agentfix?host=${host}`} className="btn btn-primary text-xs">Auto-fix with AgentFix <ArrowRight className="w-3 h-3 ml-1.5"/></Link>
           </div>
         </div>
       </div>
 
-      {/* Recommendations */}
       {topRecommendations.length > 0 && (
         <div className="card">
           <div className="flex items-center gap-2 mb-4">
-            <Zap className="w-5 h-5 text-brand-400" />
+            <Wrench className="w-5 h-5 text-brand-400" />
             <h3 className="text-xl font-bold">Top fixes — biggest score gains</h3>
           </div>
           <div className="space-y-2">
@@ -192,23 +202,21 @@ function ResultView({ result }: { result: ScanResult }) {
                   <div className="font-medium text-ink-100">{r.label}</div>
                   <div className="text-xs text-ink-400 mt-0.5">{r.fix}</div>
                 </div>
-                <Link href="/pricing" className="text-xs text-brand-400 hover:text-brand-300 whitespace-nowrap">Auto-fix →</Link>
+                <Link href="/agentfix" className="text-xs text-brand-400 hover:text-brand-300 whitespace-nowrap">Auto-fix →</Link>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Categories */}
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid md:grid-cols-2 gap-4">
         {categories.map(c => <CategoryCard key={c.id} cat={c}/>)}
       </div>
 
-      {/* Agent trace */}
       <div className="card">
         <div className="flex items-center gap-2 mb-3">
           <Bot className="w-5 h-5 text-brand-400" />
-          <h3 className="text-xl font-bold">Agent trace — what our bots saw</h3>
+          <h3 className="text-xl font-bold">Agent trace — what our scanner saw</h3>
         </div>
         <div className="font-mono text-xs space-y-1.5">
           {agentTrace.map((t, i) => (
@@ -222,16 +230,22 @@ function ResultView({ result }: { result: ScanResult }) {
           ))}
         </div>
       </div>
+
+      <div className="card text-sm">
+        <div className="font-semibold mb-2 flex items-center gap-2"><Zap className="w-4 h-4 text-brand-400"/> Are you the owner of {host}?</div>
+        <p className="text-ink-400 mb-3">Verify ownership to mark this scan as <em>verified by owner</em> in the public index. Verification is via DNS TXT or a one-line file at <code className="font-mono text-brand-400">/.well-known/agentgateway-verify</code>.</p>
+        <Link href="/dashboard" className="btn btn-primary text-xs">Verify & start monitoring</Link>
+      </div>
     </div>
   );
 }
 
 function Verdict({ score }: { score: number }) {
-  const v = score >= 85 ? { c: 'emerald', t: 'Agent-native. You are in the top 1% of the web.' }
-    : score >= 70 ? { c: 'lime', t: 'Solid foundation — a few high-impact fixes will push you to A.' }
-    : score >= 55 ? { c: 'yellow', t: 'At risk: most agents can read but not transact on this site.' }
-    : score >= 40 ? { c: 'orange', t: 'Critical: you will fail most agent-driven procurement filters.' }
-    : { c: 'red', t: '99% club: agents cannot meaningfully use this site. Action required.' };
+  const v = score >= 85 ? { c: 'emerald', t: 'Agent-ready. Your stack ships the standards modern agents expect.' }
+    : score >= 70 ? { c: 'lime', t: 'Solid foundation — a few high-impact fixes will close the gap.' }
+    : score >= 55 ? { c: 'yellow', t: 'Readable but not actionable: agents struggle to do work on this site.' }
+    : score >= 40 ? { c: 'orange', t: 'Critical gaps: agents will fall back to brittle browser emulation.' }
+    : { c: 'red', t: 'Not yet agent-ready. Multiple foundational standards are missing.' };
   return <div className={`inline-block px-4 py-2 rounded-full bg-${v.c}-500/10 border border-${v.c}-500/30 text-${v.c}-300 text-sm`}>{v.t}</div>;
 }
 
@@ -252,7 +266,7 @@ function CategoryCard({ cat }: { cat: any }) {
           <div key={s.id} className="flex items-center gap-2 text-xs">
             {s.passed ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0"/> : <XCircle className="w-3.5 h-3.5 text-red-400 shrink-0"/>}
             <span className="text-ink-300 flex-1 truncate">{s.label}</span>
-            {s.evidence && <span className="text-[10px] font-mono text-ink-500 truncate max-w-[100px]" title={s.evidence}>{s.evidence}</span>}
+            {s.evidence && <span className="text-[10px] font-mono text-ink-500 truncate max-w-[140px]" title={s.evidence}>{s.evidence}</span>}
           </div>
         ))}
       </div>

@@ -17,7 +17,7 @@ export default function HeroScan() {
     router.push(`/scan?url=${encodeURIComponent(target)}`);
   };
 
-  const examples = ['stripe.com', 'shopify.com', 'airbnb.com', 'nytimes.com', 'github.com'];
+  const examples = ['stripe.com', 'shopify.com', 'github.com', 'notion.so', 'linear.app'];
 
   return (
     <div className="max-w-2xl mx-auto">
@@ -28,18 +28,18 @@ export default function HeroScan() {
             type="text"
             value={url}
             onChange={e => setUrl(e.target.value)}
-            placeholder="Enter any website URL — e.g. stripe.com"
+            placeholder="Enter your site — e.g. yourcompany.com"
             className="flex-1 bg-transparent px-3 py-3 text-base focus:outline-none placeholder:text-ink-500"
           />
           <button type="submit" disabled={loading} className="btn btn-primary text-sm disabled:opacity-50">
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Scan now'}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Free scan'}
           </button>
         </div>
       </form>
       <div className="flex flex-wrap items-center justify-center gap-2 mt-4 text-xs text-ink-400">
         <span>Try:</span>
         {examples.map(e => (
-          <button key={e} onClick={() => { setUrl(e); }} className="px-2 py-1 rounded-md border border-white/10 hover:border-brand-400/40 hover:text-brand-400 transition">{e}</button>
+          <button key={e} onClick={() => setUrl(e)} className="px-2 py-1 rounded-md border border-white/10 hover:border-brand-400/40 hover:text-brand-400 transition">{e}</button>
         ))}
       </div>
     </div>

@@ -2,15 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Menu, X, Zap } from 'lucide-react';
-
-const links = [
-  { href: '/scan', label: 'Scan' },
-  { href: '/leaderboard', label: 'Leaderboard' },
-  { href: '/playground', label: 'MCP Playground' },
-  { href: '/pricing', label: 'Pricing' },
-  { href: '/docs', label: 'Docs' },
-  { href: '/blog', label: 'Insights' }
-];
+import { BRAND, NAV_LINKS } from '@/lib/brand';
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
@@ -21,28 +13,27 @@ export default function Nav() {
           <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-400 to-cyan-500 flex items-center justify-center">
             <Zap className="w-5 h-5 text-ink-950" />
           </span>
-          <span>AgentRank</span>
+          <span>{BRAND.name}</span>
           <span className="text-[10px] font-mono text-brand-400 border border-brand-400/30 px-1.5 py-0.5 rounded">BETA</span>
         </Link>
-        <div className="hidden md:flex items-center gap-1">
-          {links.map(l => (
-            <Link key={l.href} href={l.href} className="px-3 py-2 text-sm text-ink-300 hover:text-white transition">{l.label}</Link>
+        <div className="hidden lg:flex items-center gap-0.5">
+          {NAV_LINKS.map(l => (
+            <Link key={l.href} href={l.href} className="px-2.5 py-2 text-sm text-ink-300 hover:text-white transition">{l.label}</Link>
           ))}
         </div>
-        <div className="hidden md:flex items-center gap-3">
-          <Link href="/dashboard" className="text-sm text-ink-300 hover:text-white">Sign in</Link>
-          <Link href="/scan" className="btn btn-primary text-sm">Free Scan</Link>
+        <div className="hidden lg:flex items-center gap-3">
+          <Link href="/scan" className="btn btn-primary text-sm">Scan my site</Link>
         </div>
-        <button onClick={() => setOpen(!open)} className="md:hidden p-2">
+        <button onClick={() => setOpen(!open)} className="lg:hidden p-2">
           {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </nav>
       {open && (
-        <div className="md:hidden border-t border-white/5 bg-ink-900 px-6 py-4 flex flex-col gap-2">
-          {links.map(l => (
+        <div className="lg:hidden border-t border-white/5 bg-ink-900 px-6 py-4 flex flex-col gap-2">
+          {NAV_LINKS.map(l => (
             <Link key={l.href} href={l.href} className="py-2 text-ink-200" onClick={() => setOpen(false)}>{l.label}</Link>
           ))}
-          <Link href="/scan" className="btn btn-primary mt-2" onClick={() => setOpen(false)}>Free Scan</Link>
+          <Link href="/scan" className="btn btn-primary mt-2" onClick={() => setOpen(false)}>Scan my site</Link>
         </div>
       )}
     </header>
