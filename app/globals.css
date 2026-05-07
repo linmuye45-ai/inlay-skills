@@ -8,6 +8,17 @@
   --brand: 20 184 166;
 }
 
+/* Smooth page transitions between routes — see components/PageTransition.tsx */
+.page-transition {
+  transition: opacity 220ms ease-out, transform 220ms ease-out;
+}
+.page-in { opacity: 1; transform: translateY(0); }
+.page-out { opacity: 0; transform: translateY(8px); }
+
+/* Locale-switch flicker avoidance: hide pre-hydrated text only briefly */
+[data-hydrated="false"] .i18n-fade { opacity: 0.0; }
+[data-hydrated="true"] .i18n-fade { opacity: 1.0; transition: opacity 200ms ease; }
+
 * { box-sizing: border-box; }
 
 html, body {

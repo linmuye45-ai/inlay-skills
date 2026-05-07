@@ -1,166 +1,280 @@
 import Link from 'next/link';
-import { Check, X, Sparkles, Building2, Rocket, Zap } from 'lucide-react';
+import { CheckCircle2, ArrowRight, AlertTriangle, DollarSign, Server, ShieldCheck, Search, Wrench, Building2 } from 'lucide-react';
+import { BRAND } from '@/lib/brand';
 
 const TIERS = [
   {
-    name: 'Free',
-    icon: Zap,
+    name: 'Free Scan',
     price: '$0',
     cadence: 'forever',
-    desc: 'Run unlimited public scans. Perfect for one-off audits.',
-    cta: 'Run a scan',
-    href: '/scan',
+    fits: 'Anyone with a website or API',
+    cta: { href: '/scan', label: 'Run a free scan' },
+    primary: false,
     features: [
-      ['Unlimited public scans', true],
-      ['Per-category breakdown', true],
-      ['Public badge', true],
-      ['Continuous monitoring', false],
-      ['Team workspace', false],
-      ['Private MCP host', false],
-      ['Auto-fix PRs', false],
-      ['Procurement-grade report', false]
-    ]
+      'Public, unauthenticated scan',
+      'AgentRank score + grade',
+      'Public badge for your site',
+      'Top 5 fix recommendations',
+      'Re-scan anytime',
+      '1 host, no monitoring'
+    ],
+    excluded: ['Auto-fix PRs', 'Hosted MCP', 'OAuth & audit logs', 'Payments']
   },
   {
-    name: 'Pro',
-    icon: Sparkles,
-    price: '$49',
-    cadence: '/ host / month',
-    desc: 'For sites that want to climb the leaderboard fast.',
-    cta: 'Start 14-day trial',
-    href: '/dashboard',
-    highlight: true,
+    name: 'Developer / Pro',
+    price: '$49 – $199',
+    cadence: 'per host / month',
+    fits: 'SaaS teams, indie API providers',
+    cta: { href: '/contact?plan=pro', label: 'Start a 14-day trial' },
+    primary: false,
     features: [
-      ['Everything in Free', true],
-      ['Hourly monitoring', true],
-      ['Regression alerts (Slack/email)', true],
-      ['Hosted llms.txt + MCP', true],
-      ['Auto-fix PRs to your repo', true],
-      ['PayMCP revenue analytics', true],
-      ['SOC 2 Type II report', false],
-      ['Custom SLA', false]
-    ]
+      'Everything in Free',
+      'Continuous monitoring + Slack regression alerts',
+      'Auto-fix PRs to GitHub',
+      'Hosted llms.txt & AGENTS.md',
+      'Basic hosted MCP endpoint (5K calls/mo)',
+      'Authenticated scan (1 user)',
+      'Email support'
+    ],
+    excluded: ['SSO', 'SIEM export', 'Approval workflows', 'AgentCert evidence pack']
   },
   {
     name: 'Business',
-    icon: Building2,
-    price: '$299',
-    cadence: '/ host / month',
-    desc: 'For agent-native vendors and 100+ host portfolios.',
-    cta: 'Talk to sales',
-    href: '/contact',
+    price: '$299 – $999',
+    cadence: 'per host / month',
+    fits: 'API & SaaS scaleups',
+    cta: { href: '/contact?plan=business', label: 'Talk to sales' },
+    primary: true,
     features: [
-      ['Everything in Pro', true],
-      ['Multi-tenant teams (mcp_plexus)', true],
-      ['SSO + SAML', true],
-      ['SOC 2 Type II + ISO 27001', true],
-      ['Procurement-grade audit PDFs', true],
-      ['White-label badges', true],
-      ['Bring-your-own model', true],
-      ['Volume PayMCP rebates', true]
-    ]
+      'Everything in Pro',
+      'Production hosted MCP (100K calls/mo included)',
+      'OAuth 2.1 + DCR + scoped delegation',
+      'Tool-level scopes & approval policies',
+      'Signed audit logs (90-day retention)',
+      'Team workspaces + Google/Microsoft SSO',
+      'AgentPay (x402, Stripe MPP, subscriptions)',
+      'AgentRank Index private benchmark'
+    ],
+    excluded: ['BYO cloud', 'On-prem', 'Custom SLA']
   },
   {
     name: 'Enterprise',
-    icon: Rocket,
-    price: 'Custom',
-    cadence: 'volume + portfolio',
-    desc: 'For Fortune 500 brands shipping 1,000+ properties.',
-    cta: 'Talk to sales',
-    href: '/contact',
+    price: 'From $50k',
+    cadence: 'annual contract',
+    fits: 'Regulated, large orgs, multi-brand',
+    cta: { href: '/contact?plan=enterprise', label: 'Request architecture review' },
+    primary: false,
     features: [
-      ['Dedicated infrastructure', true],
-      ['Private cloud / on-prem', true],
-      ['Custom scoring weights', true],
-      ['Embedded analyst hours', true],
-      ['Direct Anthropic / OpenAI liaison', true],
-      ['99.99% uptime SLA', true],
-      ['DPAs, BAAs, FedRAMP path', true],
-      ['Quarterly board readout', true]
-    ]
+      'Everything in Business',
+      'Portfolio scanning (unlimited hosts)',
+      'Custom policy engine',
+      'BYO cloud (AWS / GCP / Azure)',
+      'Single-tenant deployment',
+      'Custom audit retention (up to 7y)',
+      'SIEM export: Splunk, Datadog, Elastic, S3',
+      'AgentCert procurement evidence pack',
+      'Named CSM + 24×7 support + custom SLA',
+      'Security questionnaire support'
+    ],
+    excluded: []
+  }
+];
+
+const USAGE = [
+  { name: 'Hosted MCP requests', price: '$0.30 per 1K calls', notes: '100K included on Business' },
+  { name: 'Authenticated scans', price: '$0.50 per scan', notes: '500 included on Business' },
+  { name: 'Workflow simulations', price: '$2 per simulation', notes: 'ChatGPT, Claude, Perplexity' },
+  { name: 'Audit log retention', price: '$0.10 per GB-month', notes: '> included period' },
+  { name: 'AgentPay platform fee', price: '5% – 15%', notes: 'Lower for enterprise volume' },
+  { name: 'AgentCert evidence pack', price: '$2,500 / cert', notes: 'Annual renewal $1,500' }
+];
+
+const FAQ = [
+  {
+    q: 'Do you have SOC 2 today?',
+    a: 'No. SOC 2 Type II is in progress with a target completion of Q1 2027. The full security posture, controls, and roadmap is on our Trust Center.'
+  },
+  {
+    q: 'What does "agent-paid call" mean for revenue share?',
+    a: 'When AgentPay collects payment from an agent on your behalf (x402 / Stripe MPP), AgentGateway takes a platform fee. Your subscription, OAuth, and audit features are not metered.'
+  },
+  {
+    q: 'Can I self-host?',
+    a: 'BYO cloud (AWS / GCP / Azure) is available on Enterprise via Helm chart and a private control-plane link. Fully air-gapped on-prem is on the roadmap for Q3 2026.'
+  },
+  {
+    q: 'Can I use AgentGateway with my existing API gateway / Auth0 / WorkOS / Cloudflare?',
+    a: 'Yes. AgentGateway is a control plane for agent traffic. We integrate with API gateways (Kong, Apigee, AWS API Gateway), identity providers (Auth0, Okta, WorkOS), and edge platforms (Cloudflare, Vercel). See the /compare page.'
+  },
+  {
+    q: 'Do you charge for the public scanner?',
+    a: 'No. Free scans are unlimited. We pay for them because they fuel the AgentRank Index and surface customers who need the rest of the platform.'
   }
 ];
 
 export default function PricingPage() {
   return (
-    <div className="max-w-7xl mx-auto px-6 py-12">
-      <div className="text-center mb-10">
+    <div className="max-w-7xl mx-auto px-6 py-16">
+      <div className="text-center mb-12">
         <div className="text-xs font-semibold tracking-wider text-brand-400 uppercase mb-3">Pricing</div>
-        <h1 className="text-4xl md:text-5xl font-bold mb-4">Free to scan. Priced like the SEO tools you already pay for.</h1>
-        <p className="text-ink-400 max-w-2xl mx-auto">Ahrefs, SEMrush, Moz built $10B businesses on PageRank. AgentRank is the same playbook for the next platform shift.</p>
+        <h1 className="text-4xl md:text-5xl font-bold mb-3">Free scan. Production-priced gateway. Pay-per-use payments.</h1>
+        <p className="text-ink-400 max-w-2xl mx-auto">
+          Start free. Pay when you have monitoring, OAuth, audit, or paid agent traffic. Enterprise plans
+          add policy, BYO cloud, and procurement-grade evidence.
+        </p>
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {TIERS.map(t => (
-          <div key={t.name} className={`card relative flex flex-col ${t.highlight ? 'border-brand-400/40 ring-2 ring-brand-400/20 bg-brand-500/5' : ''}`}>
-            {t.highlight && <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-brand-500 text-ink-950 text-xs font-bold">Most popular</div>}
-            <t.icon className="w-7 h-7 text-brand-400 mb-3"/>
-            <h3 className="text-2xl font-bold">{t.name}</h3>
-            <div className="mt-3 mb-2">
-              <span className="text-4xl font-bold">{t.price}</span>
-              <span className="text-sm text-ink-400 ml-1">{t.cadence}</span>
-            </div>
-            <p className="text-sm text-ink-400 mb-5">{t.desc}</p>
-            <ul className="space-y-2 mb-6 flex-1">
-              {t.features.map(([label, ok], i) => (
-                <li key={i} className="flex items-start gap-2 text-sm">
-                  {ok ? <Check className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0"/> : <X className="w-4 h-4 text-ink-600 mt-0.5 shrink-0"/>}
-                  <span className={ok ? 'text-ink-200' : 'text-ink-500'}>{label}</span>
-                </li>
-              ))}
-            </ul>
-            <Link href={t.href} className={`btn ${t.highlight ? 'btn-primary' : 'btn-ghost'} w-full`}>{t.cta}</Link>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-16 max-w-3xl mx-auto">
-        <h2 className="text-2xl font-bold text-center mb-6">Plus — earn revenue every time an agent calls your tools</h2>
-        <div className="card">
-          <div className="grid md:grid-cols-3 gap-4 text-center">
-            <div>
-              <div className="text-3xl font-bold gradient-text">$0.001 – $50</div>
-              <div className="text-xs text-ink-400 mt-1">price band per tool call</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold gradient-text">90%</div>
-              <div className="text-xs text-ink-400 mt-1">revenue share to publisher</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold gradient-text">USD · USDC</div>
-              <div className="text-xs text-ink-400 mt-1">stripe + x402 settlement</div>
-            </div>
-          </div>
-          <p className="text-sm text-ink-300 text-center mt-6">PayMCP turns your MCP server from a cost center into a revenue stream. Set per-tool pricing, accept agent payments, and get paid out weekly.</p>
+      {/* Compliance honesty banner */}
+      <div className="rounded-lg border border-amber-400/30 bg-amber-400/[0.04] px-4 py-3 mb-10 flex items-start gap-3">
+        <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+        <div className="text-xs text-ink-300 leading-relaxed">
+          <span className="font-semibold text-amber-200">Compliance status (no overclaims):</span>{' '}
+          SOC 2 Type II <strong>in progress, target Q1 2027</strong>. ISO 27001 on roadmap. External pen test
+          performed annually + after major releases. Full posture, subprocessors, DPA, and incident history
+          on the{' '}
+          <Link href="/trust" className="underline text-ink-100 hover:text-white">
+            Trust Center
+          </Link>
+          . We do not include compliance reports in tiers we have not yet earned.
         </div>
       </div>
 
-      <FAQ />
-    </div>
-  );
-}
+      {/* Tier grid */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
+        {TIERS.map(t => (
+          <div
+            key={t.name}
+            className={`rounded-2xl p-6 flex flex-col border ${
+              t.primary
+                ? 'border-brand-400/50 bg-gradient-to-b from-brand-500/10 to-transparent shadow-2xl'
+                : 'border-white/10 bg-ink-900/40'
+            }`}
+          >
+            {t.primary && (
+              <div className="text-[10px] uppercase tracking-wider text-brand-400 font-semibold mb-2">
+                Most popular
+              </div>
+            )}
+            <div className="text-xs uppercase tracking-wider text-ink-500 mb-1">{t.fits}</div>
+            <div className="text-xl font-bold mb-1">{t.name}</div>
+            <div className="text-2xl font-mono text-white">{t.price}</div>
+            <div className="text-xs text-ink-400 mb-5">{t.cadence}</div>
 
-function FAQ() {
-  const faqs = [
-    ['Why should I care about Agent Readiness?', 'Per Ora\'s April 2026 report, 99% of the web fails frontier-agent workflows. By Q4 2026, B2B procurement will use Agent Readiness as a hard gate. If your score is < 50, you literally can\'t bid.'],
-    ['How is this different from SEO?', 'PageRank rewarded sites humans linked to. AgentRank rewards sites agents can use — read, authenticate, transact, stream. The two will coexist for years, but agent traffic is growing 24× faster than human search.'],
-    ['Do you support self-hosting?', 'Yes — Business and Enterprise tiers include on-prem and BYO-cloud deployment. The scoring engine, MCP host, and PayMCP layer are all containerized.'],
-    ['What about privacy?', 'Public scans use only public endpoints (homepage, /llms.txt, /robots.txt, /api/mcp). Authenticated scans run inside your tenant — we never store your auth tokens.'],
-    ['Refunds?', 'Yes — 30-day money-back on Pro and Business. Enterprise refunds per contract.']
-  ];
-  return (
-    <div className="mt-16 max-w-3xl mx-auto">
-      <h2 className="text-2xl font-bold text-center mb-6">FAQ</h2>
-      <div className="space-y-3">
-        {faqs.map(([q, a], i) => (
-          <details key={i} className="card group">
-            <summary className="cursor-pointer font-semibold flex items-center justify-between">
-              {q}
-              <span className="text-ink-500 group-open:rotate-180 transition">▾</span>
-            </summary>
-            <p className="text-ink-400 text-sm mt-3">{a}</p>
-          </details>
+            <ul className="space-y-1.5 text-xs text-ink-200 mb-4">
+              {t.features.map(f => (
+                <li key={f} className="flex items-start gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>{f}</span>
+                </li>
+              ))}
+              {t.excluded.map(f => (
+                <li key={f} className="flex items-start gap-1.5 text-ink-500 line-through">
+                  <span className="w-3.5 h-3.5 shrink-0 mt-0.5">·</span>
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+
+            <Link
+              href={t.cta.href}
+              className={`mt-auto btn text-sm ${t.primary ? 'btn-primary' : 'btn-ghost'}`}
+            >
+              {t.cta.label} <ArrowRight className="w-4 h-4 ml-1.5" />
+            </Link>
+          </div>
         ))}
+      </div>
+
+      {/* Usage table */}
+      <div className="rounded-2xl border border-white/10 bg-ink-900/40 p-6 mb-16">
+        <div className="flex items-center gap-2 mb-1">
+          <DollarSign className="w-4 h-4 text-brand-400" />
+          <h2 className="text-xl font-bold">Usage-based add-ons</h2>
+        </div>
+        <p className="text-sm text-ink-400 mb-5">
+          Predictable pricing on the things that scale with agent traffic. Volume discounts apply
+          automatically; Enterprise plans pre-purchase blocks.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs uppercase tracking-wider text-ink-500 border-b border-white/5">
+              <tr>
+                <th className="py-2 pr-4 font-medium">Resource</th>
+                <th className="py-2 pr-4 font-medium">Price</th>
+                <th className="py-2 font-medium">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {USAGE.map(u => (
+                <tr key={u.name} className="border-b border-white/5 last:border-b-0">
+                  <td className="py-3 pr-4 text-ink-200">{u.name}</td>
+                  <td className="py-3 pr-4 font-mono text-brand-400">{u.price}</td>
+                  <td className="py-3 text-ink-400 text-xs">{u.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Why this pricing */}
+      <div className="grid md:grid-cols-3 gap-4 mb-16">
+        {[
+          {
+            i: Search,
+            t: 'Free scan is the lead engine',
+            d: 'Every scan teaches the AgentRank Index. We pay for them because the data moat is more valuable than gated access.'
+          },
+          {
+            i: Server,
+            t: 'Gateway is priced per host',
+            d: 'A host is one tenant-isolated MCP endpoint. You scale by host, not by seat — agents do not need seats.'
+          },
+          {
+            i: ShieldCheck,
+            t: 'Auth & audit ride together',
+            d: 'OAuth, scoped delegation, and audit logs are a single system. We do not split them across SKUs.'
+          }
+        ].map((c, i) => (
+          <div key={i} className="card">
+            <c.i className="w-5 h-5 text-brand-400 mb-2" />
+            <div className="font-semibold mb-1">{c.t}</div>
+            <div className="text-xs text-ink-400 leading-relaxed">{c.d}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* FAQ */}
+      <div className="max-w-3xl mx-auto">
+        <h2 className="text-2xl font-bold mb-5">Pricing FAQ</h2>
+        <div className="space-y-3">
+          {FAQ.map((f, i) => (
+            <details key={i} className="group rounded-lg border border-white/10 bg-white/[0.02] p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-white flex items-center justify-between">
+                {f.q}
+                <span className="text-ink-500 group-open:rotate-45 transition">+</span>
+              </summary>
+              <p className="text-sm text-ink-400 mt-3 leading-relaxed">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <div className="text-center mt-16 max-w-xl mx-auto">
+        <Building2 className="w-8 h-8 text-brand-400 mx-auto mb-3" />
+        <h3 className="text-2xl font-bold mb-3">Need procurement-grade evidence?</h3>
+        <p className="text-sm text-ink-400 mb-4">
+          AgentCert delivers a versioned, signed evidence pack: scorecard, control mapping, audit-log
+          sample, and a security questionnaire ready to drop into your VRM tool.
+        </p>
+        <div className="flex items-center justify-center gap-2">
+          <Link href="/agentcert" className="btn btn-primary text-sm">
+            See AgentCert <ArrowRight className="w-4 h-4 ml-1.5" />
+          </Link>
+          <Link href="/trust" className="btn btn-ghost text-sm">
+            Trust Center
+          </Link>
+        </div>
       </div>
     </div>
   );
